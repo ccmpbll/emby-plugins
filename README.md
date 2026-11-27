@@ -15,3 +15,14 @@ Built against `MediaBrowser.Server.Core` 4.9.1.90, `netstandard2.0`. Used on Emb
 ### Install
 
 Copy `Emby.Plugin.NoTrailers.dll` from the latest release into Emby's `plugins` folder (inside the config folder), then restart Emby.
+
+## Shuffle Playlists
+
+Emby's Shuffle for a series keeps picking from the same few episodes. This plugin builds a real shuffle as a playlist instead.
+
+- Tag a series `shuffle` (Edit metadata → Tags). For every user who can see it, the plugin builds the playlist **<Series> - Shuffled**: up to 100 episodes, unwatched first in random order, then watched ones, least recently played first. Specials (season 0) are skipped.
+- Each playlist uses the series poster as its cover. The Playlists library tile is redrawn as a collage of up to 4 tagged series posters.
+- Scheduled task **Build shuffle playlists** (category Shuffle Playlists) runs at startup and daily at 04:30. Remove the tag and the next run deletes that series' playlists.
+- Any playlist whose name ends in ` - Shuffled` is treated as the plugin's own and may be replaced or deleted.
+
+Play the playlist in order on the client; don't press Shuffle on it.
