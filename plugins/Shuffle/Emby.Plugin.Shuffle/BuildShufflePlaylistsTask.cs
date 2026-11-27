@@ -245,6 +245,10 @@ namespace Emby.Plugin.Shuffle
 
             File.Delete(output);
 
+            // SaveImage updates the item in memory only; persist it, or the database keeps
+            // pointing at the previous (now deleted) image file.
+            _libraryManager.UpdateItem(folder, folder.GetParent(), ItemUpdateType.ImageUpdate);
+
             _logger.Info("Updated Playlists tile from {0} posters", images.Length);
         }
 
