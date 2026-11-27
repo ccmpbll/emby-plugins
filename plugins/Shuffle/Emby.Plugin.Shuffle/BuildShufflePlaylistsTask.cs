@@ -10,7 +10,9 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Playlists;
+using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Logging;
 using MediaBrowser.Model.Tasks;
 
@@ -35,6 +37,8 @@ namespace Emby.Plugin.Shuffle
         private readonly IPlaylistManager _playlistManager;
         private readonly IImageProcessor _imageProcessor;
         private readonly IApplicationPaths _appPaths;
+        private readonly IProviderManager _providerManager;
+        private readonly IFileSystem _fileSystem;
         private readonly ILogger _logger;
 
         public BuildShufflePlaylistsTask(
@@ -44,6 +48,8 @@ namespace Emby.Plugin.Shuffle
             IPlaylistManager playlistManager,
             IImageProcessor imageProcessor,
             IApplicationPaths appPaths,
+            IProviderManager providerManager,
+            IFileSystem fileSystem,
             ILogManager logManager)
         {
             _libraryManager = libraryManager;
@@ -52,6 +58,8 @@ namespace Emby.Plugin.Shuffle
             _playlistManager = playlistManager;
             _imageProcessor = imageProcessor;
             _appPaths = appPaths;
+            _providerManager = providerManager;
+            _fileSystem = fileSystem;
             _logger = logManager.GetLogger("Shuffle");
         }
 
@@ -220,14 +228,22 @@ namespace Emby.Plugin.Shuffle
                 Height = 360,
             }, cancellationToken).ConfigureAwait(false);
 
-            folder.SetImage(new ItemImageInfo { Path = output, Type = ImageType.Primary, DateModified = DateTimeOffset.UtcNow }, 0);
-            _libraryManager.UpdateItem(folder, folder.GetParent(), ItemUpdateType.ImageUpdate);
+            // Save the way an uploaded image is saved (copied into the library's own image
+            // location, image cache updated), so the home screen's view list picks it up too.
+            await _providerManager.SaveImage(
+                folder,
+                _libraryManager.GetLibraryOptions(folder),
+                output,
+                "image/jpeg".AsMemory(),
+                ImageType.Primary,
+                null,
+                null,
+                Array.Empty<long>(),
+                new DirectoryService(_fileSystem),
+                true,
+                cancellationToken).ConfigureAwait(false);
 
-            // Keep only the newest tile.
-            foreach (var f in Directory.GetFiles(dir, "playlists-tile-*.jpg").Where(f => f != output))
-            {
-                File.Delete(f);
-            }
+            File.Delete(output);
 
             _logger.Info("Updated Playlists tile from {0} posters", images.Length);
         }
